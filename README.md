@@ -1,0 +1,2 @@
+# Lineaarfunktsioon
+Interaktiivne lineaarfunktsiooni graafik
