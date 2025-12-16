@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lineaarfunktsioon: y = ax + b</title>
+  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b0b0f;
+      --panel:rgba(255,255,255,0.06);
+      --border:rgba(255,255,255,0.14);
+      --text:rgba(255,255,255,0.92);
+      --muted:rgba(255,255,255,0.65);
+      --accent:#3b82f6; /* blue */
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      padding:18px;
+      background:var(--bg);
+      color:var(--text);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    }
+
+    .wrap{
+      max-width:980px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns:1fr;
+      gap:14px;
+    }
+
+    .card{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:14px;
+    }
+
+    h1{
+      font-size:18px;
+      margin:0 0 6px 0;
+      font-weight:650;
+      letter-spacing:0.2px;
+    }
+
+    .sub{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.4;
+    }
+
+    #plot{ width:100%; height:520px; }
+
+    .controls{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+    }
+
+    .row{
+      display:grid;
+      grid-template-columns:24px 1fr 86px;
+      gap:10px;
+      align-items:center;
+      padding:10px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:rgba(0,0,0,0.18);
+    }
+
+    label{
+      font-weight:650;
+      color:var(--text);
+      text-align:center;
+    }
+
+    input[type="range"]{ width:100%; }
+
+    .valbox{
+      text-align:right;
+      font-variant-numeric:tabular-nums;
+      color:var(--text);
+    }
+
+    .hint{
+      color:var(--muted);
+      font-size:13px;
+      margin-top:8px;
+      line-height:1.45;
+    }
+
+    .chips{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+
+    .chip{
+      border:1px solid var(--border);
+      background:rgba(0,0,0,0.18);
+      border-radius:999px;
+      padding:6px 10px;
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .eq{
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+      color:rgba(255,255,255,0.9);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Interaktiivne lineaarfunktsioon</h1>
+      <p class="sub">
+        Nihuta liugureid ja vaata, kuidas muutub sirge kujul <span class="eq">y = ax + b</span>.
+        Nüüd saad valida väärtuseid sammuga 0.1 vahemikus −2 kuni 2.
+      </p>
+    </div>
+
+    <div class="card">
+      <div id="plot"></div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <div class="row">
+          <label for="a">a</label>
+          <input id="a" type="range" min="-2" max="2" step="0.1" value="1" />
+          <div class="valbox" id="aVal">+1.0</div>
+        </div>
+
+        <div class="row">
+          <label for="b">b</label>
+          <input id="b" type="range" min="-2" max="2" step="0.1" value="0" />
+          <div class="valbox" id="bVal">0.0</div>
+        </div>
+      </div>
+
+      <div class="hint">
+        a määrab tõusu (kas sirge tõuseb või langeb). b määrab lõikepunkti y-teljega (0; b).
+      </div>
+
+      <div class="chips">
+        <div class="chip">Tõus: <span class="eq" id="slopeText"></span></div>
+        <div class="chip">Y-telje lõige: <span class="eq" id="yintText"></span></div>
+        <div class="chip">Võrrand: <span class="eq" id="eqText"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const x = [];
+    for (let i = -10; i <= 10; i += 0.1) x.push(i);
+
+    function signFmt(v, digits = 1) {
+      const n = Number(v);
+      const abs = Math.abs(n).toFixed(digits);
+      if (n > 0) return "+" + abs;
+      if (n < 0) return "−" + abs;
+      return (0).toFixed(digits);
+    }
+
+    function yVals(a, b) {
+      return x.map(xx => a * xx + b);
+    }
+
+    const plotDiv = document.getElementById("plot");
+
+    const layout = {
+      title: { text: "y = ax + b", font: { color: "rgba(255,255,255,0.9)" } },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      margin: { l: 58, r: 18, t: 60, b: 50 },
+      xaxis: {
+        title: { text: "x", font: { color: "rgba(255,255,255,0.75)" } },
+        range: [-10, 10],
+        zeroline: true,
+        gridcolor: "rgba(255,255,255,0.08)",
+        zerolinecolor: "rgba(255,255,255,0.25)",
+        tickfont: { color: "rgba(255,255,255,0.75)" }
+      },
+      yaxis: {
+        title: { text: "y", font: { color: "rgba(255,255,255,0.75)" } },
+        range: [-10, 10],
+        zeroline: true,
+        gridcolor: "rgba(255,255,255,0.08)",
+        zerolinecolor: "rgba(255,255,255,0.25)",
+        tickfont: { color: "rgba(255,255,255,0.75)" }
+      }
+    };
+
+    function readParams() {
+      const a = parseFloat(document.getElementById("a").value);
+      const b = parseFloat(document.getElementById("b").value);
+
+      document.getElementById("aVal").textContent = signFmt(a, 1);
+      document.getElementById("bVal").textContent = signFmt(b, 1);
+
+      document.getElementById("slopeText").textContent = "a = " + signFmt(a, 1);
+      document.getElementById("yintText").textContent = "(0; " + signFmt(b, 1) + ")";
+
+      // equation text: y = ax + b (nice sign handling)
+      const aText = (a === 0) ? "0.0" : (a < 0 ? "−" + Math.abs(a).toFixed(1) : "+" + a.toFixed(1));
+      const bText = (b >= 0) ? "+ " + b.toFixed(1) : "− " + Math.abs(b).toFixed(1);
+      document.getElementById("eqText").textContent = "y = " + aText + "x " + bText;
+
+      return { a, b };
+    }
+
+    function update() {
+      const { a, b } = readParams();
+
+      Plotly.react(
+        plotDiv,
+        [{
+          x,
+          y: yVals(a, b),
+          mode: "lines",
+          name: "y = ax + b",
+          line: { width: 4, color: "#3b82f6" }  // blue
+        },
+        {
+          x: [0],
+          y: [b],
+          mode: "markers",
+          name: "(0; b)",
+          marker: { size: 9, color: "rgba(255,255,255,0.9)" }
+        }],
+        layout,
+        { displayModeBar: false, responsive: true }
+      );
+    }
+
+    Plotly.newPlot(
+      plotDiv,
+      [{
+        x,
+        y: yVals(1, 0),
+        mode: "lines",
+        name: "y = ax + b",
+        line: { width: 4, color: "#3b82f6" } // blue
+      }],
+      layout,
+      { displayModeBar: false, responsive: true }
+    );
+
+    ["a","b"].forEach(id => {
+      document.getElementById(id).addEventListener("input", update);
+    });
+
+    update();
+  </script>
+</body>
+</html>
